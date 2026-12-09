@@ -28,13 +28,33 @@
       padding: 1.5rem;
     }
     main {
-      max-width: 540px;
+      max-width: 580px;
       width: 100%;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      gap: 1rem;
     }
     .comment {
       color: var(--muted);
-      margin-bottom: 0.75rem;
       font-size: 0.9rem;
+    }
+    #lang-toggle {
+      background: transparent;
+      border: 1px solid #30363d;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #lang-toggle:hover {
+      color: var(--fg);
+      border-color: var(--muted);
     }
     #age {
       font-size: clamp(1.35rem, 4vw, 1.85rem);
@@ -46,13 +66,63 @@
 </head>
 <body>
   <main>
-    <p class="comment">// uptime since 1996-08-02 10:45:00 -03:00</p>
+    <div class="top-bar">
+      <p class="comment" id="comment">// uptime since 1996-08-02 10:45:00 -03:00</p>
+      <button id="lang-toggle" type="button">PT</button>
+    </div>
     <div id="age">calculating...</div>
   </main>
 
   <script>
-    // August 2, 1996 at 10:45 AM BRT (-03:00)
     const BIRTH = new Date("1996-08-02T10:45:00-03:00");
+
+    const STRINGS = {
+      en: {
+        title: "Yuri Henriques Batista — Age",
+        comment: "// uptime since 1996-08-02 10:45:00 -03:00",
+        toggle: "PT",
+        units: [
+          ["year", "years"],
+          ["month", "months"],
+          ["day", "days"],
+          ["hour", "hours"],
+          ["minute", "minutes"]
+        ],
+        conjunction: "and"
+      },
+      pt: {
+        title: "Yuri Henriques Batista — Idade",
+        comment: "// tempo ativo desde 02/08/1996 10:45:00 -03:00",
+        toggle: "EN",
+        units: [
+          ["ano", "anos"],
+          ["mês", "meses"],
+          ["dia", "dias"],
+          ["hora", "horas"],
+          ["minuto", "minutos"]
+        ],
+        conjunction: "e"
+      }
+    };
+
+    function detectInitialLang() {
+      const param = new URLSearchParams(window.location.search).get("lang");
+      if (param && STRINGS[param.toLowerCase()]) {
+        return param.toLowerCase();
+      }
+      const browserLang = (navigator.language || "en").toLowerCase();
+      return browserLang.startsWith("pt") ? "pt" : "en";
+    }
+
+    let currentLang = detectInitialLang();
+
+    function applyStaticText() {
+      const t = STRINGS[currentLang];
+      document.documentElement.lang = currentLang;
+      document.title = t.title;
+      document.getElementById("comment").textContent = t.comment;
+      document.getElementById("lang-toggle").textContent = t.toggle;
+    }
 
     function updateAge() {
       const now = new Date();
@@ -72,7 +142,6 @@
         days--;
       }
       if (days < 0) {
-        // Days in the previous month relative to 'now'
         const prevMonthDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
         days += prevMonthDays;
         months--;
@@ -82,10 +151,24 @@
         years--;
       }
 
-      document.getElementById("age").textContent =
-        `${years} years, ${months} months, ${days} days, ${hours} hours, ${minutes} minutes`;
+      const values = [years, months, days, hours, minutes];
+      const t = STRINGS[currentLang];
+      const parts = values.map((val, i) => {
+        const label = val === 1 ? t.units[i][0] : t.units[i][1];
+        return `${val} ${label}`;
+      });
+
+      const last = parts.pop();
+      document.getElementById("age").textContent = `${parts.join(", ")} ${t.conjunction} ${last}`;
     }
 
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      currentLang = currentLang === "en" ? "pt" : "en";
+      applyStaticText();
+      updateAge();
+    });
+
+    applyStaticText();
     updateAge();
     setInterval(updateAge, 1000);
   </script>
